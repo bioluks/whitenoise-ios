@@ -39,6 +39,12 @@ struct RelaySettingsTests {
         #expect(RelaySettings.normalizedRelayURL("ws://\n") == nil)
     }
 
+    @Test func relayInputAdmitsOnionWebsocketsWithoutAdmittingClearnetPlaintext() {
+        #expect(RelaySettings.normalizedRelayURL("WS://Relay.ONION./nostr") == "ws://relay.onion./nostr")
+        #expect(RelaySettings.normalizedRelayURL("ws://relay.onion.example") == nil)
+        #expect(RelaySettings.normalizedRelayURL("ws://user@relay.onion") == nil)
+    }
+
     @Test func relayNormalizationDeduplicatesSchemeAndHostCase() {
         #expect(
             RelaySettings.normalizedRelayURL("WSS://Relay.DAMUS.IO/Nostr?Token=ABC")

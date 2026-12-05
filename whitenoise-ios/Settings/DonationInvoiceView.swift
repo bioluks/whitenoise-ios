@@ -96,10 +96,23 @@ private struct DonationInvoiceWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .nonPersistent()
+        let store = WKWebsiteDataStore.nonPersistent()
+        // The invoice page follows the device's network policy like every
+        // other request the app makes.
+        let session = URLSessionConfiguration.ephemeral
+        configuration.websiteDataStore = store
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
-        view.load(URLRequest(url: url))
+        do {
+            try HostNetworkRoute.apply(to: session)
+            store.proxyConfigurations = session.proxyConfigurations
+            view.load(URLRequest(url: url))
+        } catch {
+            DispatchQueue.main.async {
+                loading = false
+                failed = true
+            }
+        }
         return view
     }
 

@@ -154,13 +154,16 @@ nonisolated enum RelayURL {
               trimmed.utf8.count <= maxRelayURLUTF8Bytes,
               var components = URLComponents(string: trimmed),
               let scheme = components.scheme?.lowercased(),
-              scheme == "wss",
               let host = components.host,
               !host.isEmpty,
               !ContentSanitizer.isNonPublicAddressLiteral(host),
               components.user == nil,
               components.password == nil
         else { return nil }
+
+        // The runtime admits onion relays only when it has a SOCKS5 route.
+        let onionHost = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        guard scheme == "wss" || (scheme == "ws" && onionHost.hasSuffix(".onion")) else { return nil }
 
         components.scheme = scheme
         components.host = host.lowercased()

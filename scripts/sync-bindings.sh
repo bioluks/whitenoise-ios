@@ -57,9 +57,22 @@ else
     MDK_BRANCH="master"
 fi
 
+MDK_REPOSITORY="${MARMOTKIT_MDK_REPOSITORY:-marmot-protocol/mdk}"
+if [[ ! "$MDK_REPOSITORY" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$ ]]; then
+    echo "error: invalid MarmotKit repository (expected owner/repo)" >&2
+    exit 2
+fi
+if [[ "$MDK_REPOSITORY" != "marmot-protocol/mdk" && -z "$REQUESTED_SHA" ]]; then
+    echo "error: a fork MarmotKit pin requires a full source SHA" >&2
+    exit 2
+fi
+if [[ "$MDK_REPOSITORY" != "marmot-protocol/mdk" ]]; then
+    MDK_BRANCH="detached"
+fi
+
 IOS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 PACKAGE_DIR="$IOS_DIR/Packages/MarmotKit"
-BASE_URL="https://github.com/marmot-protocol/mdk/releases/download/$RELEASE_TAG"
+BASE_URL="https://github.com/$MDK_REPOSITORY/releases/download/$RELEASE_TAG"
 BINARY_ASSET="MarmotKitFFI-$RELEASE_ID.xcframework.zip"
 SWIFT_ASSET="MarmotKit-$RELEASE_ID.swift"
 MANIFEST_ASSET="marmotkit-ios-$RELEASE_ID.manifest.json"
@@ -144,7 +157,7 @@ github_api() {
 
 RELEASE_JSON="$TEMP_DIR/release.json"
 github_api --fail --location --retry 3 --silent --show-error \
-    "https://api.github.com/repos/marmot-protocol/mdk/releases/tags/$RELEASE_TAG" \
+    "https://api.github.com/repos/$MDK_REPOSITORY/releases/tags/$RELEASE_TAG" \
     --output "$RELEASE_JSON"
 PUBLISHED_AT="$(plutil -extract published_at raw -o - "$RELEASE_JSON")"
 RUST_OPT_LEVEL="$(plutil -extract rust_release_profile.opt_level raw -o - "$TEMP_DIR/$MANIFEST_ASSET")"
@@ -154,7 +167,7 @@ FEATURES="$(printf '%s' "$FEATURES_JSON" | sed -E 's/^\["//; s/"\]$//; s/","/,/g
 
 CARGO_TOML="$TEMP_DIR/marmot-uniffi-Cargo.toml"
 curl --fail --location --retry 3 --silent --show-error \
-    "https://raw.githubusercontent.com/marmot-protocol/mdk/$SOURCE_SHA/crates/marmot-uniffi/Cargo.toml" \
+    "https://raw.githubusercontent.com/$MDK_REPOSITORY/$SOURCE_SHA/crates/marmot-uniffi/Cargo.toml" \
     --output "$CARGO_TOML"
 UNIFFI_VERSION="$(sed -nE 's/^uniffi = (\{ version = )?"([^"]+)".*/\2/p' "$CARGO_TOML" | head -1)"
 if [[ -z "$UNIFFI_VERSION" ]]; then
@@ -220,6 +233,7 @@ fi
 
 echo "==> Pinning remote binary target"
 sed -i '' -E 's|^let marmotKitLocalPath: String\? = .*|let marmotKitLocalPath: String? = nil|' "$PACKAGE_DIR/Package.swift"
+sed -i '' -E "s|^let marmotKitRepository = \".*\"|let marmotKitRepository = \"$MDK_REPOSITORY\"|" "$PACKAGE_DIR/Package.swift"
 rm -f "$PACKAGE_DIR/LOCAL_BUILD.json"
 sed -i '' -E \
     "s|^let marmotKitReleaseID = \".*\"|let marmotKitReleaseID = \"$RELEASE_ID\"|" \
@@ -232,6 +246,7 @@ sed -i '' -E \
     "$PACKAGE_DIR/Package.swift"
 
 cat > "$PACKAGE_DIR/MARMOT_VERSION" <<EOF
+mdk-repository: $MDK_REPOSITORY
 mdk-sha: $SOURCE_SHA
 mdk-branch: $MDK_BRANCH
 mdk-tag: $RELEASE_TAG

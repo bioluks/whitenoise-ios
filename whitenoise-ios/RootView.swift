@@ -269,6 +269,7 @@ private struct BootstrapSplash: View {
 private struct BootstrapFailureView: View {
     let message: String
     @Environment(AppState.self) private var appState
+    @State private var showsNetworkSettings = false
 
     var body: some View {
         ContentUnavailableView {
@@ -282,7 +283,21 @@ private struct BootstrapFailureView: View {
             WNButton(title: "Retry", size: .compact) {
                 Task { await appState.bootstrap() }
             }
+            WNButton(title: "Network Settings", emphasis: .secondary, size: .compact) {
+                showsNetworkSettings = true
+            }
         }
         .padding()
+        .sheet(isPresented: $showsNetworkSettings) {
+            NavigationStack {
+                NetworkSettingsView(dismissesOnSave: true)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { showsNetworkSettings = false }
+                        }
+                    }
+            }
+            .appAppearance()
+        }
     }
 }

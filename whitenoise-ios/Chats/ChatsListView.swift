@@ -57,6 +57,8 @@ struct ChatsListView: View {
     @State private var showSettings = false
     @State private var showDevices = false
     @State private var showChatSyncInfo = false
+    @State private var showNetworkSettings = false
+    @State private var networkRoute = NetworkRouteMonitor()
     @State private var showAddProfile = false
     @State private var dismissAddProfileAfterSettingsRemoval = false
     @State private var path: [ChatNavigationTarget] = []
@@ -251,6 +253,8 @@ struct ChatsListView: View {
             }
             .compatibleTopSafeAreaBar(belowNavigationBar: true) {
                 VStack(spacing: 0) {
+                    NetworkRouteIndicator(state: networkRoute.state) { showNetworkSettings = true }
+
                     if appState.isConnectivityCatchUpInProgress {
                         HStack(spacing: 8) {
                             ProgressView()
@@ -427,6 +431,10 @@ struct ChatsListView: View {
             .navigationDestination(isPresented: $showDevices) {
                 LinkedDevicesView()
             }
+            .navigationDestination(isPresented: $showNetworkSettings) {
+                NetworkSettingsView()
+            }
+            .task { await networkRoute.run() }
             .navigationDestination(isPresented: $showSettings) {
                 if let viewModel {
                     SettingsView(chatsViewModel: viewModel, onAddProfile: {

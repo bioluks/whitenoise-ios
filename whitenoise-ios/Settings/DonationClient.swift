@@ -204,9 +204,9 @@ extension URLSession: DonationDataLoading {}
 
 nonisolated final class URLSessionDonationClient: DonationClient {
     private let baseURL: URL
-    private let loader: any DonationDataLoading
+    private let loader: (any DonationDataLoading)?
 
-    init(baseURL: URL, loader: any DonationDataLoading = URLSessionDonationClient.ephemeralSession()) {
+    init(baseURL: URL, loader: (any DonationDataLoading)? = nil) {
         self.baseURL = baseURL
         self.loader = loader
     }
@@ -344,7 +344,7 @@ nonisolated final class URLSessionDonationClient: DonationClient {
 
     private func loadWithOneTransientRetry(_ request: URLRequest) async throws -> (Data, URLResponse) {
         do {
-            return try await loader.data(for: request)
+            return try await load(request)
         } catch is CancellationError {
             throw CancellationError()
         } catch let error as URLError where error.code == .cancelled {
@@ -352,7 +352,7 @@ nonisolated final class URLSessionDonationClient: DonationClient {
         } catch let error as URLError where Self.isTransient(error) {
             try Task.checkCancellation()
             do {
-                return try await loader.data(for: request)
+                return try await load(request)
             } catch is CancellationError {
                 throw CancellationError()
             } catch let error as URLError where error.code == .cancelled {
@@ -365,6 +365,14 @@ nonisolated final class URLSessionDonationClient: DonationClient {
         }
     }
 
+    private func load(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        if let loader { return try await loader.data(for: request) }
+        // Resolve the route per attempt, including for a client retained across a settings change.
+        let session = try Self.ephemeralSession()
+        defer { session.finishTasksAndInvalidate() }
+        return try await session.data(for: request)
+    }
+
     private static func isTransient(_ error: URLError) -> Bool {
         switch error.code {
         case .timedOut, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost,
@@ -375,13 +383,14 @@ nonisolated final class URLSessionDonationClient: DonationClient {
         }
     }
 
-    private static func ephemeralSession() -> URLSession {
+    private static func ephemeralSession() throws -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.requestCachePolicy = .useProtocolCachePolicy
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
         configuration.timeoutIntervalForRequest = 15
         configuration.timeoutIntervalForResource = 20
+        try HostNetworkRoute.apply(to: configuration)
         return URLSession(configuration: configuration)
     }
 }

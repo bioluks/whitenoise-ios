@@ -126,13 +126,40 @@ nonisolated enum PinnedHTTPSFetcher {
               request.httpMethod == nil || request.httpMethod == "GET"
         else { throw FetchError.invalidRequest }
 
+        let requestData = try requestBytes(for: request)
+        // Under the device's proxy, the proxy resolves the name: resolving it
+        // here would send the very DNS query the proxy exists to hide. Tests
+        // that inject `attempt` exercise the direct path only.
+        if attempt == nil, let proxy = try HostNetworkRoute.current() {
+            guard let host = url.host, !host.isEmpty,
+                  !ContentSanitizer.isNonPublicAddressLiteral(host),
+                  // Same rule as `endpoints(for:)`: standard HTTPS port only.
+                  (url.port ?? 443) == 443
+            else { throw FetchError.invalidRequest }
+            let endpoint = Endpoint(address: host, tlsServerName: host, port: 443)
+            let response = try await fetch(
+                requestData: requestData, url: url, endpoint: endpoint,
+                maximumResponseBytes: maximumResponseBytes,
+                attemptExpiry: deadline.attemptExpiry(maximum: timeoutNanoseconds(for: request)),
+                deadline: deadline,
+                proxy: proxy
+            )
+            try deadline.check()
+            return response
+        }
+        // An onion name has no public DNS answer, and asking the system
+        // resolver for one tells it which hidden service this phone is about
+        // to visit. Without a proxy there is no route to it at all.
+        if let host = url.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")),
+           host == "onion" || host.hasSuffix(".onion") {
+            throw FetchError.invalidRequest
+        }
         let resolvedEndpoints = try await PinnedDNSWait.resolve(
             url: url,
             resolver: resolver,
             deadline: deadline,
             slots: slots
         )
-        let requestData = try requestBytes(for: request)
         var lastError: Error = URLError(.cannotConnectToHost)
         for endpoint in resolvedEndpoints {
             do {
@@ -145,7 +172,8 @@ nonisolated enum PinnedHTTPSFetcher {
                         requestData: requestData, url: url, endpoint: endpoint,
                         maximumResponseBytes: maximumResponseBytes,
                         attemptExpiry: deadline.attemptExpiry(maximum: timeoutNanoseconds(for: request)),
-                        deadline: deadline
+                        deadline: deadline,
+                        proxy: nil
                     )
                     result = PinnedResponse(data: response.0, response: response.1)
                 }
@@ -171,7 +199,8 @@ nonisolated enum PinnedHTTPSFetcher {
         endpoint: Endpoint,
         maximumResponseBytes: Int,
         attemptExpiry: ContinuousClock.Instant,
-        deadline: PinnedFetchDeadline
+        deadline: PinnedFetchDeadline,
+        proxy: HostNetworkRoute.Proxy?
     ) async throws -> (Data, HTTPURLResponse) {
         try await withThrowingTaskGroup(of: PinnedResponse.self) { group in
             group.addTask {
@@ -180,7 +209,8 @@ nonisolated enum PinnedHTTPSFetcher {
                     url: url,
                     endpoint: endpoint,
                     maximumResponseBytes: maximumResponseBytes,
-                    deadline: deadline
+                    deadline: deadline,
+                    proxy: proxy
                 )
                 return PinnedResponse(data: response.0, response: response.1)
             }
@@ -199,7 +229,8 @@ nonisolated enum PinnedHTTPSFetcher {
         url: URL,
         endpoint: Endpoint,
         maximumResponseBytes: Int,
-        deadline: PinnedFetchDeadline
+        deadline: PinnedFetchDeadline,
+        proxy: HostNetworkRoute.Proxy?
     ) async throws -> (Data, HTTPURLResponse) {
         try deadline.check()
         let tls = NWProtocolTLS.Options()
@@ -208,6 +239,12 @@ nonisolated enum PinnedHTTPSFetcher {
         let tcp = NWProtocolTCP.Options()
         tcp.connectionTimeout = Int(defaultTimeoutNanoseconds / 1_000_000_000)
         let parameters = NWParameters(tls: tls, tcp: tcp)
+        if let proxy {
+            // A SOCKS5 hop with the hostname as the target: no local DNS. No
+            // failover, so a dead proxy fails the request instead of going
+            // direct.
+            parameters.setSOCKSProxy(proxy)
+        }
         guard let port = NWEndpoint.Port(rawValue: endpoint.port) else {
             throw FetchError.invalidRequest
         }

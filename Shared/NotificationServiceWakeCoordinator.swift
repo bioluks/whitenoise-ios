@@ -24,6 +24,10 @@ nonisolated final class LiveNotificationServiceWakeRuntime: NotificationServiceW
     private let marmot: Marmot
 
     init() throws {
+        // The extension is its own process: apply the device's network policy
+        // (shared with the app through the App Group) before the runtime opens,
+        // so a push wake never fetches over a route the user turned off.
+        try NetworkPolicyStore.applyStoredPolicy().get()
         // An NSE wake is a sub-second drain on cold sockets; it must never
         // persist cursor advancement, or a partial catch-up permanently
         // floors the durable `since` past undelivered events.

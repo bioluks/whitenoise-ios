@@ -227,6 +227,78 @@
         }
       }
     },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Privacy - Local Network Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "White Noise connects to a Tor or SOCKS5 proxy on your local network only when you set one up in Network settings."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White Noise verbindet sich nur dann mit einem Tor- oder SOCKS5-Proxy in deinem lokalen Netzwerk, wenn du einen in den Netzwerkeinstellungen einrichtest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White Noise se conecta a un proxy Tor o SOCKS5 de tu red local solo cuando configuras uno en los ajustes de red."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White Noise muodostaa yhteyden lähiverkkosi Tor- tai SOCKS5-välityspalvelimeen vain, kun määrität sellaisen verkkoasetuksissa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White Noise se connecte à un proxy Tor ou SOCKS5 de votre réseau local uniquement si vous en configurez un dans les réglages réseau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White Noise si connette a un proxy Tor o SOCKS5 nella tua rete locale solo quando ne configuri uno nelle impostazioni di rete."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O White Noise liga-se a um proxy Tor ou SOCKS5 na sua rede local apenas quando configura um nas definições de rede."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White Noise подключается к прокси Tor или SOCKS5 в вашей локальной сети, только если вы настроите его в настройках сети."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White Noise, yerel ağınızdaki bir Tor veya SOCKS5 proxy’sine yalnızca Ağ ayarlarında bir tane kurduğunuzda bağlanır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有在你于网络设置中设置后，White Noise 才会连接到本地网络中的 Tor 或 SOCKS5 代理。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有在你於網路設定中設定後，White Noise 才會連線到本地網路中的 Tor 或 SOCKS5 代理。"
+          }
+        }
+      }
+    },
     "NSLocationWhenInUseUsageDescription" : {
       "comment" : "Privacy - Location When In Use Usage Description",
       "localizations" : {

@@ -97,6 +97,11 @@ nonisolated final class MarmotClient: Sendable {
         self.telemetryConfig = telemetryConfig
         self.attachmentPolicyBridgeStorage = Mutex(attachmentPolicyBridge)
         self.productConfig = .current()
+        // The stored network policy (Tor/SOCKS5) is process-wide in MDK and
+        // must be in force before the runtime exists, so its first connection
+        // already follows it. A failure here is a corrupt store: fail the
+        // construction rather than open a runtime on an unknown route.
+        try NetworkPolicyStore.applyStoredPolicy().get()
         // Every MarmotKit constructor opens with device groups (multi-device) on.
         self.marmot = try Marmot.newWithConfiguration(
             rootPath: rootPath,

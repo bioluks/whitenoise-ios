@@ -58,6 +58,9 @@ struct WelcomeView: View {
         verticalSizeClass == .compact ? AnyLayout(HStackLayout()) : AnyLayout(VStackLayout())
     }
 
+    @State private var showNetworkSettings = false
+    @State private var networkSummary = WelcomeNetworkSummary(NetworkPolicyStore.load())
+
     private var showsTermsAgreement: Bool {
         !isAddingProfile && !hasAcceptedTerms
     }
@@ -107,9 +110,32 @@ struct WelcomeView: View {
                     .padding(.horizontal)
                     .padding(.bottom)
             }
+            .overlay(alignment: .topTrailing) {
+                // Before any profile exists, so the first connection can go
+                // through Tor. Adding a profile reaches it from Settings.
+                if !isAddingProfile {
+                    WelcomeNetworkButton(summary: networkSummary) { showNetworkSettings = true }
+                        .padding(.trailing)
+                        .padding(.top, 8)
+                }
+            }
         }
         .background(.background)
         .tint(accentColor)
+        .sheet(isPresented: $showNetworkSettings, onDismiss: {
+            networkSummary = WelcomeNetworkSummary(NetworkPolicyStore.load())
+        }) {
+            NavigationStack {
+                NetworkSettingsView(dismissesOnSave: true)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { showNetworkSettings = false }
+                        }
+                    }
+            }
+            .tint(accentColor)
+            .appAppearance()
+        }
         .navigationDestination(isPresented: $showSignIn) {
             ImportIdentityView(
                 isPushed: true,
@@ -221,4 +247,43 @@ private struct WelcomeSheetSizing: PresentationSizing {
             ? PagePresentationSizing.page.proposedSize(for: root, context: context)
             : FormPresentationSizing.form.proposedSize(for: root, context: context)
     }
+}
+
+/// The Welcome screen's network entry: a small capsule with the shield glyph
+/// and the current state, in the app's secondary button chrome, so it reads
+/// as part of the screen rather than a call to action.
+private struct WelcomeNetworkButton: View {
+    let summary: WelcomeNetworkSummary
+    let action: () -> Void
+
+    var body: some View {
+        WNButton(
+            title: LocalizedStringKey(summary.key),
+            systemImage: "network.badge.shield.half.filled",
+            emphasis: .secondary,
+            size: .compact,
+            surface: .filled,
+            action: action
+        )
+        .fixedSize()
+        .accessibilityLabel(L10n.formatted("Network settings, %@", L10n.string(summary.value)))
+        .accessibilityHint(Text("Set up Tor before signing in"))
+        .accessibilityIdentifier("welcome.network")
+    }
+}
+
+/// The Welcome entry's label: a fixed catalog key per mode, localized once by
+/// the button.
+private struct WelcomeNetworkSummary: Equatable {
+    let key: String
+
+    init(_ settings: NetworkSettings) {
+        switch settings.mode {
+        case .off: key = "Network: Off"
+        case .preferred: key = "Tor preferred"
+        case .required: key = "Tor required"
+        }
+    }
+
+    var value: String.LocalizationValue { String.LocalizationValue(key) }
 }

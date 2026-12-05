@@ -45,6 +45,21 @@ class MarmotKitCoherenceTests(unittest.TestCase):
                 }
                 self.check(provenance=provenance, target=target, compiled=compiled)
 
+    def test_fork_pin_matches_the_recorded_snapshot_repository(self):
+        fork = {**self.provenance, "mdk-repository": "bioluks/mdk"}
+        target = {**self.target, "url": self.target["url"].replace("marmot-protocol/mdk", "bioluks/mdk")}
+        self.check(provenance=fork, target=target)
+        with self.assertRaises(ValueError):
+            self.check(provenance=fork)
+
+    def test_fork_cannot_supply_a_stable_release(self):
+        tag = "marmotkit-v0.22.0"
+        provenance = {**self.provenance, "mdk-repository": "bioluks/mdk", "mdk-tag": tag, "channel": "stable"}
+        compiled = {**self.compiled, "mdk-tag": tag, "channel": "stable"}
+        target = {**self.target, "url": f"https://github.com/bioluks/mdk/releases/download/{tag}/MarmotKitFFI-0.22.0.xcframework.zip"}
+        with self.assertRaises(ValueError):
+            self.check(provenance=provenance, target=target, compiled=compiled)
+
     def test_channel_disagreeing_with_tag_fails(self):
         for tag, release, wrong_channel in (
             ("marmotkit-v0.20.0-rc.2", "0.20.0-rc.2", "stable"),

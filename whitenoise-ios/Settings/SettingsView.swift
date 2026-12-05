@@ -11,6 +11,7 @@ private enum SettingsDestination: String, CaseIterable, Hashable {
     case dataUsage
     case manageStorage
     case relays
+    case network
     case aiAgents
     case support
     case donate
@@ -27,6 +28,7 @@ private enum SettingsDestination: String, CaseIterable, Hashable {
         case .dataUsage: "Data Usage"
         case .manageStorage: "Manage Storage"
         case .relays: "Relays"
+        case .network: "Network"
         case .aiAgents: "AI Agents"
         case .support: "Chat with support"
         case .donate: "Donate"
@@ -45,6 +47,7 @@ private enum SettingsDestination: String, CaseIterable, Hashable {
         case .dataUsage: "externaldrive"
         case .manageStorage: "internaldrive"
         case .relays: "antenna.radiowaves.left.and.right"
+        case .network: "network.badge.shield.half.filled"
         case .aiAgents: "sparkles"
         case .support: "message"
         case .donate: "heart"
@@ -84,6 +87,7 @@ struct SettingsView: View {
                 .dataUsage,
                 .manageStorage,
                 .relays,
+                .network,
                 .aiAgents,
             ])
 
@@ -310,6 +314,7 @@ struct SettingsView: View {
         case .dataUsage: DataAndStorageView()
         case .manageStorage: ManageStorageView()
         case .relays: RelaysView()
+        case .network: NetworkSettingsView()
         case .aiAgents: AIAgentsSettingsView()
         case .support: EmptyView() // Support resolves its destination before pushing.
         case .donate:

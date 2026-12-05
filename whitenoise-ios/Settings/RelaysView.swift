@@ -197,7 +197,7 @@ private struct AddRelaySettingsSheet: View {
                 } header: {
                     Text("Relay URL")
                 } footer: {
-                    Text("Use a secure WebSocket relay URL beginning with wss://.")
+                    Text("Enter a valid relay URL, like wss://relay.example.com.")
                 }
             }
             .localizedNavigationTitle("Add Relay")

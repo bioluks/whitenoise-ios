@@ -54,7 +54,12 @@ def check_coherence(provenance, package, compiled_version):
         raise ValueError(
             f"stamped channel '{provenance['channel']}' disagrees with tag '{tag}' (expected '{expected_channel}')"
         )
-    expected_url = ("https://github.com/marmot-protocol/mdk/releases/download/"
+    repository = provenance.get("mdk-repository", "marmot-protocol/mdk")
+    if not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", repository):
+        raise ValueError("invalid MarmotKit repository")
+    if repository != "marmot-protocol/mdk" and not tag.startswith("marmotkit-snapshot-"):
+        raise ValueError("a fork may supply only a source-pinned snapshot")
+    expected_url = (f"https://github.com/{repository}/releases/download/"
                     f"{tag}/MarmotKitFFI-{release}.xcframework.zip")
     targets = [target for target in package.get("targets", []) if target.get("name") == "MarmotKitFFI"]
     if len(targets) != 1 or targets[0].get("type") != "binary":

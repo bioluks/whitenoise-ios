@@ -97,6 +97,11 @@ final class ApplePayDonationCoordinator: NSObject, DonationPaymentCoordinating, 
     }
 
     func prepare() async throws {
+        // Stripe's Apple Pay API client owns its transport. Do not enter a flow
+        // whose requests cannot be held to the device's SOCKS5 policy.
+        guard HostNetworkRoute.currentDecision() == .direct else {
+            throw DonationPaymentCoordinatorError.unavailable
+        }
         guard !isConfigured else { return }
         let runtimeConfig = try await client.configuration()
         try Task.checkCancellation()
@@ -108,6 +113,7 @@ final class ApplePayDonationCoordinator: NSObject, DonationPaymentCoordinating, 
     }
 
     func availability(for draft: DonationDraft) -> DonationApplePayAvailability {
+        guard HostNetworkRoute.currentDecision() == .direct else { return .unavailable }
         guard isConfigured else { return .notConfigured }
         guard PKPaymentAuthorizationController.canMakePayments() else { return .unavailable }
         let request = DonationPaymentRequestFactory.make(draft: draft, config: config)
@@ -155,6 +161,7 @@ final class ApplePayDonationCoordinator: NSObject, DonationPaymentCoordinating, 
     }
 
     func openPaymentSetup() {
+        guard HostNetworkRoute.currentDecision() == .direct else { return }
         PKPassLibrary().openPaymentSetup()
     }
 

@@ -5506,10 +5506,10 @@ public protocol MarmotProtocol: AnyObject, Sendable {
 
     /**
      * Fetch one referenced event from relays when it is missing or stale,
-     * then return its local state. An event-ID preview never refetches once
-     * every relay answered the fetch that cached it; otherwise, and for
-     * `naddr` previews, it refetches after 30 minutes. Calls within 30
-     * seconds of a finished fetch for the same reference return local state.
+     * then return its local state. An event-ID preview refetches after 30
+     * minutes if relay coverage was incomplete or the preview predates
+     * relay hint retention. `naddr` previews also refetch after 30 minutes.
+     * Calls within 30 seconds of a finished fetch for the same reference return local state.
      * A failed or empty fetch keeps prior content.
      */
     func resolvePublicEventPreview(accountRef: String, reference: String) async throws  -> PublicEventPreviewFfi
@@ -12332,10 +12332,10 @@ open func resetIncompleteAccountSetup(nsec: String, acknowledgePossibleKeyPackag
 
     /**
      * Fetch one referenced event from relays when it is missing or stale,
-     * then return its local state. An event-ID preview never refetches once
-     * every relay answered the fetch that cached it; otherwise, and for
-     * `naddr` previews, it refetches after 30 minutes. Calls within 30
-     * seconds of a finished fetch for the same reference return local state.
+     * then return its local state. An event-ID preview refetches after 30
+     * minutes if relay coverage was incomplete or the preview predates
+     * relay hint retention. `naddr` previews also refetch after 30 minutes.
+     * Calls within 30 seconds of a finished fetch for the same reference return local state.
      * A failed or empty fetch keeps prior content.
      */
 open func resolvePublicEventPreview(accountRef: String, reference: String)async throws  -> PublicEventPreviewFfi  {
@@ -15652,6 +15652,170 @@ public func FfiConverterTypeMessagesSubscription_lift(_ pointer: UnsafeMutableRa
 #endif
 public func FfiConverterTypeMessagesSubscription_lower(_ value: MessagesSubscription) -> UnsafeMutableRawPointer {
     return FfiConverterTypeMessagesSubscription.lower(value)
+}
+
+
+
+
+
+
+/**
+ * Runs connection checks. Separate from `Marmot` so a host can check a
+ * proxy on its first screen, before any runtime (and any other connection)
+ * exists.
+ */
+public protocol NetworkCheckerProtocol: AnyObject, Sendable {
+
+    /**
+     * Check `policy` without applying it: open a tunnel through its proxy
+     * and ask the Tor Project's check service (`check.torproject.org`),
+     * through that tunnel only, whether the request arrived over Tor. With
+     * mode `Off` it makes no connection. Takes up to 45 seconds on a cold
+     * Tor circuit.
+     */
+    func check(policy: NetworkPolicyFfi) async throws  -> NetworkCheckFfi
+
+}
+/**
+ * Runs connection checks. Separate from `Marmot` so a host can check a
+ * proxy on its first screen, before any runtime (and any other connection)
+ * exists.
+ */
+open class NetworkChecker: NetworkCheckerProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_marmot_uniffi_fn_clone_networkchecker(self.pointer, $0) }
+    }
+public convenience init()throws  {
+    let pointer =
+        try rustCallWithError(FfiConverterTypeMarmotKitError_lift) {
+    uniffi_marmot_uniffi_fn_constructor_networkchecker_new($0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_marmot_uniffi_fn_free_networkchecker(pointer, $0) }
+    }
+
+
+
+
+    /**
+     * Check `policy` without applying it: open a tunnel through its proxy
+     * and ask the Tor Project's check service (`check.torproject.org`),
+     * through that tunnel only, whether the request arrived over Tor. With
+     * mode `Off` it makes no connection. Takes up to 45 seconds on a cold
+     * Tor circuit.
+     */
+open func check(policy: NetworkPolicyFfi)async throws  -> NetworkCheckFfi  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_marmot_uniffi_fn_method_networkchecker_check(
+                    self.uniffiClonePointer(),
+                    FfiConverterTypeNetworkPolicyFfi_lower(policy)
+                )
+            },
+            pollFunc: ffi_marmot_uniffi_rust_future_poll_rust_buffer,
+            completeFunc: ffi_marmot_uniffi_rust_future_complete_rust_buffer,
+            freeFunc: ffi_marmot_uniffi_rust_future_free_rust_buffer,
+            cancelFunc: ffi_marmot_uniffi_rust_future_cancel_rust_buffer,
+            liftFunc: FfiConverterTypeNetworkCheckFfi_lift,
+            errorHandler: FfiConverterTypeMarmotKitError_lift
+        )
+}
+
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNetworkChecker: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = NetworkChecker
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> NetworkChecker {
+        return NetworkChecker(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: NetworkChecker) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NetworkChecker {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: NetworkChecker, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNetworkChecker_lift(_ pointer: UnsafeMutableRawPointer) throws -> NetworkChecker {
+    return try FfiConverterTypeNetworkChecker.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNetworkChecker_lower(_ value: NetworkChecker) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeNetworkChecker.lower(value)
 }
 
 
@@ -38291,6 +38455,333 @@ public func FfiConverterTypeNativeStartupSnapshotFfi_lower(_ value: NativeStartu
 }
 
 
+public struct NetworkCheckFfi {
+    public var outcome: NetworkCheckOutcomeFfi
+    /**
+     * How long the proxy took to open a tunnel, when it did.
+     */
+    public var latencyMs: UInt64?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(outcome: NetworkCheckOutcomeFfi,
+        /**
+         * How long the proxy took to open a tunnel, when it did.
+         */latencyMs: UInt64?) {
+        self.outcome = outcome
+        self.latencyMs = latencyMs
+    }
+}
+
+#if compiler(>=6)
+extension NetworkCheckFfi: Sendable {}
+#endif
+
+
+extension NetworkCheckFfi: Equatable, Hashable {
+    public static func ==(lhs: NetworkCheckFfi, rhs: NetworkCheckFfi) -> Bool {
+        if lhs.outcome != rhs.outcome {
+            return false
+        }
+        if lhs.latencyMs != rhs.latencyMs {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(outcome)
+        hasher.combine(latencyMs)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNetworkCheckFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NetworkCheckFfi {
+        return
+            try NetworkCheckFfi(
+                outcome: FfiConverterTypeNetworkCheckOutcomeFfi.read(from: &buf),
+                latencyMs: FfiConverterOptionUInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NetworkCheckFfi, into buf: inout [UInt8]) {
+        FfiConverterTypeNetworkCheckOutcomeFfi.write(value.outcome, into: &buf)
+        FfiConverterOptionUInt64.write(value.latencyMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNetworkCheckFfi_lift(_ buf: RustBuffer) throws -> NetworkCheckFfi {
+    return try FfiConverterTypeNetworkCheckFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNetworkCheckFfi_lower(_ value: NetworkCheckFfi) -> RustBuffer {
+    return FfiConverterTypeNetworkCheckFfi.lower(value)
+}
+
+
+/**
+ * The policy a host sets. `proxy_endpoint` is a numeric `ip:port`, such as
+ * `127.0.0.1:9050` or `192.168.1.20:9050`; hostnames are refused, since
+ * resolving one would itself be a DNS query made before the proxy is in
+ * place. Leave both credentials empty for an anonymous proxy.
+ */
+public struct NetworkPolicyFfi {
+    public var mode: NetworkProxyModeFfi
+    /**
+     * Ignored when `mode` is `Off`; may then be empty.
+     */
+    public var proxyEndpoint: String
+    public var username: String
+    public var password: String
+    /**
+     * Give each account, and each anonymous kind of traffic, its own random
+     * SOCKS5 credentials, so Tor builds a separate circuit for each and
+     * relays cannot link accounts by their shared exit. Fixed credentials
+     * above are then not sent. Recommended for Tor.
+     */
+    public var isolateCircuits: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(mode: NetworkProxyModeFfi,
+        /**
+         * Ignored when `mode` is `Off`; may then be empty.
+         */proxyEndpoint: String, username: String = "", password: String = "",
+        /**
+         * Give each account, and each anonymous kind of traffic, its own random
+         * SOCKS5 credentials, so Tor builds a separate circuit for each and
+         * relays cannot link accounts by their shared exit. Fixed credentials
+         * above are then not sent. Recommended for Tor.
+         */isolateCircuits: Bool = true) {
+        self.mode = mode
+        self.proxyEndpoint = proxyEndpoint
+        self.username = username
+        self.password = password
+        self.isolateCircuits = isolateCircuits
+    }
+}
+
+#if compiler(>=6)
+extension NetworkPolicyFfi: Sendable {}
+#endif
+
+
+extension NetworkPolicyFfi: Equatable, Hashable {
+    public static func ==(lhs: NetworkPolicyFfi, rhs: NetworkPolicyFfi) -> Bool {
+        if lhs.mode != rhs.mode {
+            return false
+        }
+        if lhs.proxyEndpoint != rhs.proxyEndpoint {
+            return false
+        }
+        if lhs.username != rhs.username {
+            return false
+        }
+        if lhs.password != rhs.password {
+            return false
+        }
+        if lhs.isolateCircuits != rhs.isolateCircuits {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(mode)
+        hasher.combine(proxyEndpoint)
+        hasher.combine(username)
+        hasher.combine(password)
+        hasher.combine(isolateCircuits)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNetworkPolicyFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NetworkPolicyFfi {
+        return
+            try NetworkPolicyFfi(
+                mode: FfiConverterTypeNetworkProxyModeFfi.read(from: &buf),
+                proxyEndpoint: FfiConverterString.read(from: &buf),
+                username: FfiConverterString.read(from: &buf),
+                password: FfiConverterString.read(from: &buf),
+                isolateCircuits: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NetworkPolicyFfi, into buf: inout [UInt8]) {
+        FfiConverterTypeNetworkProxyModeFfi.write(value.mode, into: &buf)
+        FfiConverterString.write(value.proxyEndpoint, into: &buf)
+        FfiConverterString.write(value.username, into: &buf)
+        FfiConverterString.write(value.password, into: &buf)
+        FfiConverterBool.write(value.isolateCircuits, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNetworkPolicyFfi_lift(_ buf: RustBuffer) throws -> NetworkPolicyFfi {
+    return try FfiConverterTypeNetworkPolicyFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNetworkPolicyFfi_lower(_ value: NetworkPolicyFfi) -> RustBuffer {
+    return FfiConverterTypeNetworkPolicyFfi.lower(value)
+}
+
+
+/**
+ * The policy in force and how it is behaving. Never carries credentials.
+ */
+public struct NetworkStatusFfi {
+    public var mode: NetworkProxyModeFfi
+    /**
+     * `ip:port`, when a proxy is in use.
+     */
+    public var proxyEndpoint: String?
+    public var authenticated: Bool
+    public var isolateCircuits: Bool
+    public var route: NetworkRouteFfi
+    /**
+     * Increments with every policy change.
+     */
+    public var generation: UInt64
+    /**
+     * Whether a host set this policy (rather than the `WN_SOCKS5_*`
+     * environment, or the direct default).
+     */
+    public var hostConfigured: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(mode: NetworkProxyModeFfi,
+        /**
+         * `ip:port`, when a proxy is in use.
+         */proxyEndpoint: String?, authenticated: Bool, isolateCircuits: Bool, route: NetworkRouteFfi,
+        /**
+         * Increments with every policy change.
+         */generation: UInt64,
+        /**
+         * Whether a host set this policy (rather than the `WN_SOCKS5_*`
+         * environment, or the direct default).
+         */hostConfigured: Bool) {
+        self.mode = mode
+        self.proxyEndpoint = proxyEndpoint
+        self.authenticated = authenticated
+        self.isolateCircuits = isolateCircuits
+        self.route = route
+        self.generation = generation
+        self.hostConfigured = hostConfigured
+    }
+}
+
+#if compiler(>=6)
+extension NetworkStatusFfi: Sendable {}
+#endif
+
+
+extension NetworkStatusFfi: Equatable, Hashable {
+    public static func ==(lhs: NetworkStatusFfi, rhs: NetworkStatusFfi) -> Bool {
+        if lhs.mode != rhs.mode {
+            return false
+        }
+        if lhs.proxyEndpoint != rhs.proxyEndpoint {
+            return false
+        }
+        if lhs.authenticated != rhs.authenticated {
+            return false
+        }
+        if lhs.isolateCircuits != rhs.isolateCircuits {
+            return false
+        }
+        if lhs.route != rhs.route {
+            return false
+        }
+        if lhs.generation != rhs.generation {
+            return false
+        }
+        if lhs.hostConfigured != rhs.hostConfigured {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(mode)
+        hasher.combine(proxyEndpoint)
+        hasher.combine(authenticated)
+        hasher.combine(isolateCircuits)
+        hasher.combine(route)
+        hasher.combine(generation)
+        hasher.combine(hostConfigured)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNetworkStatusFfi: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NetworkStatusFfi {
+        return
+            try NetworkStatusFfi(
+                mode: FfiConverterTypeNetworkProxyModeFfi.read(from: &buf),
+                proxyEndpoint: FfiConverterOptionString.read(from: &buf),
+                authenticated: FfiConverterBool.read(from: &buf),
+                isolateCircuits: FfiConverterBool.read(from: &buf),
+                route: FfiConverterTypeNetworkRouteFfi.read(from: &buf),
+                generation: FfiConverterUInt64.read(from: &buf),
+                hostConfigured: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NetworkStatusFfi, into buf: inout [UInt8]) {
+        FfiConverterTypeNetworkProxyModeFfi.write(value.mode, into: &buf)
+        FfiConverterOptionString.write(value.proxyEndpoint, into: &buf)
+        FfiConverterBool.write(value.authenticated, into: &buf)
+        FfiConverterBool.write(value.isolateCircuits, into: &buf)
+        FfiConverterTypeNetworkRouteFfi.write(value.route, into: &buf)
+        FfiConverterUInt64.write(value.generation, into: &buf)
+        FfiConverterBool.write(value.hostConfigured, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNetworkStatusFfi_lift(_ buf: RustBuffer) throws -> NetworkStatusFfi {
+    return try FfiConverterTypeNetworkStatusFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNetworkStatusFfi_lower(_ value: NetworkStatusFfi) -> RustBuffer {
+    return FfiConverterTypeNetworkStatusFfi.lower(value)
+}
+
+
 /**
  * Permission snapshot shown to the user before granting signer access.
  */
@@ -41429,6 +41920,10 @@ public struct PublicEventPreviewFfi {
      * When a relay last confirmed the event, in Unix seconds.
      */
     public var fetchedAt: UInt64?
+    /**
+     * A `nostr:` URI with public relay hints for the verified event, when available.
+     */
+    public var shareReference: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -41441,11 +41936,15 @@ public struct PublicEventPreviewFfi {
          */eventJson: String?,
         /**
          * When a relay last confirmed the event, in Unix seconds.
-         */fetchedAt: UInt64?) {
+         */fetchedAt: UInt64?,
+        /**
+         * A `nostr:` URI with public relay hints for the verified event, when available.
+         */shareReference: String? = nil) {
         self.reference = reference
         self.state = state
         self.eventJson = eventJson
         self.fetchedAt = fetchedAt
+        self.shareReference = shareReference
     }
 }
 
@@ -41468,6 +41967,9 @@ extension PublicEventPreviewFfi: Equatable, Hashable {
         if lhs.fetchedAt != rhs.fetchedAt {
             return false
         }
+        if lhs.shareReference != rhs.shareReference {
+            return false
+        }
         return true
     }
 
@@ -41476,6 +41978,7 @@ extension PublicEventPreviewFfi: Equatable, Hashable {
         hasher.combine(state)
         hasher.combine(eventJson)
         hasher.combine(fetchedAt)
+        hasher.combine(shareReference)
     }
 }
 
@@ -41491,7 +41994,8 @@ public struct FfiConverterTypePublicEventPreviewFfi: FfiConverterRustBuffer {
                 reference: FfiConverterString.read(from: &buf),
                 state: FfiConverterTypePublicEventPreviewStateFfi.read(from: &buf),
                 eventJson: FfiConverterOptionString.read(from: &buf),
-                fetchedAt: FfiConverterOptionUInt64.read(from: &buf)
+                fetchedAt: FfiConverterOptionUInt64.read(from: &buf),
+                shareReference: FfiConverterOptionString.read(from: &buf)
         )
     }
 
@@ -41500,6 +42004,7 @@ public struct FfiConverterTypePublicEventPreviewFfi: FfiConverterRustBuffer {
         FfiConverterTypePublicEventPreviewStateFfi.write(value.state, into: &buf)
         FfiConverterOptionString.write(value.eventJson, into: &buf)
         FfiConverterOptionUInt64.write(value.fetchedAt, into: &buf)
+        FfiConverterOptionString.write(value.shareReference, into: &buf)
     }
 }
 
@@ -57801,6 +58306,8 @@ public enum MarmotKitError: Swift.Error {
      */
     case GroupRecoverySourceMismatch(groupIdHex: String
     )
+    case InvalidNetworkPolicy(details: String
+    )
     case Runtime(details: String
     )
     /**
@@ -58120,43 +58627,46 @@ public struct FfiConverterTypeMarmotKitError: FfiConverterRustBuffer {
         case 102: return .GroupRecoverySourceMismatch(
             groupIdHex: try FfiConverterString.read(from: &buf)
             )
-        case 103: return .Runtime(
+        case 103: return .InvalidNetworkPolicy(
             details: try FfiConverterString.read(from: &buf)
             )
-        case 104: return .AccountWorkerBusy
-        case 105: return .AccountWorkerResponseTimedOut
-        case 106: return .ChatWindowInvalidLimit
-        case 107: return .ChatWindowStale
-        case 108: return .ChatWindowAnchorOutside
-        case 109: return .ChatWindowClosed
-        case 110: return .ChatWindowQuery(
+        case 104: return .Runtime(
             details: try FfiConverterString.read(from: &buf)
             )
-        case 111: return .InvalidChatListQuery(
+        case 105: return .AccountWorkerBusy
+        case 106: return .AccountWorkerResponseTimedOut
+        case 107: return .ChatWindowInvalidLimit
+        case 108: return .ChatWindowStale
+        case 109: return .ChatWindowAnchorOutside
+        case 110: return .ChatWindowClosed
+        case 111: return .ChatWindowQuery(
+            details: try FfiConverterString.read(from: &buf)
+            )
+        case 112: return .InvalidChatListQuery(
             reason: try FfiConverterTypeChatListQueryErrorFfi.read(from: &buf)
             )
-        case 112: return .ConversationWindowInvalidLimit
-        case 113: return .MessageDraftRevisionConflict
-        case 114: return .ConversationWindowStale
-        case 115: return .ConversationWindowWrongGeneration
-        case 116: return .ConversationWindowAnchorOutside
-        case 117: return .ConversationWindowClosed
-        case 118: return .ConversationWindowNotReady
-        case 119: return .ConversationWindowTimedOut
-        case 120: return .ConversationWindowInvalidTarget
-        case 121: return .ConversationWindowQuery(
+        case 113: return .ConversationWindowInvalidLimit
+        case 114: return .MessageDraftRevisionConflict
+        case 115: return .ConversationWindowStale
+        case 116: return .ConversationWindowWrongGeneration
+        case 117: return .ConversationWindowAnchorOutside
+        case 118: return .ConversationWindowClosed
+        case 119: return .ConversationWindowNotReady
+        case 120: return .ConversationWindowTimedOut
+        case 121: return .ConversationWindowInvalidTarget
+        case 122: return .ConversationWindowQuery(
             details: try FfiConverterString.read(from: &buf)
             )
-        case 122: return .ConversationWindowPresentation(
+        case 123: return .ConversationWindowPresentation(
             details: try FfiConverterString.read(from: &buf)
             )
-        case 123: return .ConversationWindowMessageNotRetained
-        case 124: return .InvalidAppComponent(
+        case 124: return .ConversationWindowMessageNotRetained
+        case 125: return .InvalidAppComponent(
             details: try FfiConverterString.read(from: &buf)
             )
-        case 125: return .ReactionNotFound
-        case 126: return .IncompatibleKeyPackage
-        case 127: return .RelayCheckRunning
+        case 126: return .ReactionNotFound
+        case 127: return .IncompatibleKeyPackage
+        case 128: return .RelayCheckRunning
 
          default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -58652,110 +59162,115 @@ public struct FfiConverterTypeMarmotKitError: FfiConverterRustBuffer {
             FfiConverterString.write(groupIdHex, into: &buf)
 
 
-        case let .Runtime(details):
+        case let .InvalidNetworkPolicy(details):
             writeInt(&buf, Int32(103))
             FfiConverterString.write(details, into: &buf)
 
 
-        case .AccountWorkerBusy:
+        case let .Runtime(details):
             writeInt(&buf, Int32(104))
+            FfiConverterString.write(details, into: &buf)
 
 
-        case .AccountWorkerResponseTimedOut:
+        case .AccountWorkerBusy:
             writeInt(&buf, Int32(105))
 
 
-        case .ChatWindowInvalidLimit:
+        case .AccountWorkerResponseTimedOut:
             writeInt(&buf, Int32(106))
 
 
-        case .ChatWindowStale:
+        case .ChatWindowInvalidLimit:
             writeInt(&buf, Int32(107))
 
 
-        case .ChatWindowAnchorOutside:
+        case .ChatWindowStale:
             writeInt(&buf, Int32(108))
 
 
-        case .ChatWindowClosed:
+        case .ChatWindowAnchorOutside:
             writeInt(&buf, Int32(109))
 
 
-        case let .ChatWindowQuery(details):
+        case .ChatWindowClosed:
             writeInt(&buf, Int32(110))
+
+
+        case let .ChatWindowQuery(details):
+            writeInt(&buf, Int32(111))
             FfiConverterString.write(details, into: &buf)
 
 
         case let .InvalidChatListQuery(reason):
-            writeInt(&buf, Int32(111))
+            writeInt(&buf, Int32(112))
             FfiConverterTypeChatListQueryErrorFfi.write(reason, into: &buf)
 
 
         case .ConversationWindowInvalidLimit:
-            writeInt(&buf, Int32(112))
-
-
-        case .MessageDraftRevisionConflict:
             writeInt(&buf, Int32(113))
 
 
-        case .ConversationWindowStale:
+        case .MessageDraftRevisionConflict:
             writeInt(&buf, Int32(114))
 
 
-        case .ConversationWindowWrongGeneration:
+        case .ConversationWindowStale:
             writeInt(&buf, Int32(115))
 
 
-        case .ConversationWindowAnchorOutside:
+        case .ConversationWindowWrongGeneration:
             writeInt(&buf, Int32(116))
 
 
-        case .ConversationWindowClosed:
+        case .ConversationWindowAnchorOutside:
             writeInt(&buf, Int32(117))
 
 
-        case .ConversationWindowNotReady:
+        case .ConversationWindowClosed:
             writeInt(&buf, Int32(118))
 
 
-        case .ConversationWindowTimedOut:
+        case .ConversationWindowNotReady:
             writeInt(&buf, Int32(119))
 
 
-        case .ConversationWindowInvalidTarget:
+        case .ConversationWindowTimedOut:
             writeInt(&buf, Int32(120))
 
 
-        case let .ConversationWindowQuery(details):
+        case .ConversationWindowInvalidTarget:
             writeInt(&buf, Int32(121))
-            FfiConverterString.write(details, into: &buf)
 
 
-        case let .ConversationWindowPresentation(details):
+        case let .ConversationWindowQuery(details):
             writeInt(&buf, Int32(122))
             FfiConverterString.write(details, into: &buf)
 
 
-        case .ConversationWindowMessageNotRetained:
+        case let .ConversationWindowPresentation(details):
             writeInt(&buf, Int32(123))
+            FfiConverterString.write(details, into: &buf)
+
+
+        case .ConversationWindowMessageNotRetained:
+            writeInt(&buf, Int32(124))
 
 
         case let .InvalidAppComponent(details):
-            writeInt(&buf, Int32(124))
+            writeInt(&buf, Int32(125))
             FfiConverterString.write(details, into: &buf)
 
 
         case .ReactionNotFound:
-            writeInt(&buf, Int32(125))
-
-
-        case .IncompatibleKeyPackage:
             writeInt(&buf, Int32(126))
 
 
-        case .RelayCheckRunning:
+        case .IncompatibleKeyPackage:
             writeInt(&buf, Int32(127))
+
+
+        case .RelayCheckRunning:
+            writeInt(&buf, Int32(128))
 
         }
     }
@@ -59965,6 +60480,340 @@ public func FfiConverterTypeNativeStartupStageFfi_lower(_ value: NativeStartupSt
 
 
 extension NativeStartupStageFfi: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * What a connection check found.
+ */
+
+public enum NetworkCheckOutcomeFfi {
+
+    /**
+     * Mode is off: nothing was dialed.
+     */
+    case direct
+    /**
+     * The proxy answered and traffic leaves through Tor.
+     */
+    case tor
+    /**
+     * The proxy works, but traffic does not leave through Tor.
+     */
+    case proxyNotTor
+    /**
+     * Nothing answered at the proxy address.
+     */
+    case proxyUnreachable
+    /**
+     * The proxy wanted credentials, or refused the ones given.
+     */
+    case authenticationFailed
+    /**
+     * The proxy answered but could not reach the internet.
+     */
+    case proxyCouldNotConnect
+    case timedOut
+    case invalidResponse
+}
+
+
+#if compiler(>=6)
+extension NetworkCheckOutcomeFfi: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNetworkCheckOutcomeFfi: FfiConverterRustBuffer {
+    typealias SwiftType = NetworkCheckOutcomeFfi
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NetworkCheckOutcomeFfi {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        case 1: return .direct
+
+        case 2: return .tor
+
+        case 3: return .proxyNotTor
+
+        case 4: return .proxyUnreachable
+
+        case 5: return .authenticationFailed
+
+        case 6: return .proxyCouldNotConnect
+
+        case 7: return .timedOut
+
+        case 8: return .invalidResponse
+
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: NetworkCheckOutcomeFfi, into buf: inout [UInt8]) {
+        switch value {
+
+
+        case .direct:
+            writeInt(&buf, Int32(1))
+
+
+        case .tor:
+            writeInt(&buf, Int32(2))
+
+
+        case .proxyNotTor:
+            writeInt(&buf, Int32(3))
+
+
+        case .proxyUnreachable:
+            writeInt(&buf, Int32(4))
+
+
+        case .authenticationFailed:
+            writeInt(&buf, Int32(5))
+
+
+        case .proxyCouldNotConnect:
+            writeInt(&buf, Int32(6))
+
+
+        case .timedOut:
+            writeInt(&buf, Int32(7))
+
+
+        case .invalidResponse:
+            writeInt(&buf, Int32(8))
+
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNetworkCheckOutcomeFfi_lift(_ buf: RustBuffer) throws -> NetworkCheckOutcomeFfi {
+    return try FfiConverterTypeNetworkCheckOutcomeFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNetworkCheckOutcomeFfi_lower(_ value: NetworkCheckOutcomeFfi) -> RustBuffer {
+    return FfiConverterTypeNetworkCheckOutcomeFfi.lower(value)
+}
+
+
+extension NetworkCheckOutcomeFfi: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * How strictly traffic is held to the proxy.
+ */
+
+public enum NetworkProxyModeFfi {
+
+    /**
+     * Direct connections only.
+     */
+    case off
+    /**
+     * Through the proxy while it answers. When the proxy itself cannot be
+     * reached, clearnet relays and media fall back to direct connections and
+     * the route reports `Degraded`. `.onion` destinations never fall back.
+     */
+    case preferred
+    /**
+     * Through the proxy or not at all.
+     */
+    case required
+}
+
+
+#if compiler(>=6)
+extension NetworkProxyModeFfi: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNetworkProxyModeFfi: FfiConverterRustBuffer {
+    typealias SwiftType = NetworkProxyModeFfi
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NetworkProxyModeFfi {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        case 1: return .off
+
+        case 2: return .preferred
+
+        case 3: return .required
+
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: NetworkProxyModeFfi, into buf: inout [UInt8]) {
+        switch value {
+
+
+        case .off:
+            writeInt(&buf, Int32(1))
+
+
+        case .preferred:
+            writeInt(&buf, Int32(2))
+
+
+        case .required:
+            writeInt(&buf, Int32(3))
+
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNetworkProxyModeFfi_lift(_ buf: RustBuffer) throws -> NetworkProxyModeFfi {
+    return try FfiConverterTypeNetworkProxyModeFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNetworkProxyModeFfi_lower(_ value: NetworkProxyModeFfi) -> RustBuffer {
+    return FfiConverterTypeNetworkProxyModeFfi.lower(value)
+}
+
+
+extension NetworkProxyModeFfi: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * How the last connections actually went.
+ */
+
+public enum NetworkRouteFfi {
+
+    /**
+     * Mode is off: direct connections.
+     */
+    case direct
+    /**
+     * A proxy is set and nothing has dialed through it yet.
+     */
+    case pending
+    /**
+     * The last proxied connection reached the proxy.
+     */
+    case proxied
+    /**
+     * Preferred mode: the proxy did not answer, so clearnet traffic is going
+     * direct until it does.
+     */
+    case degraded
+    /**
+     * Required mode: the proxy did not answer, so nothing connects.
+     */
+    case blocked
+}
+
+
+#if compiler(>=6)
+extension NetworkRouteFfi: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNetworkRouteFfi: FfiConverterRustBuffer {
+    typealias SwiftType = NetworkRouteFfi
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NetworkRouteFfi {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        case 1: return .direct
+
+        case 2: return .pending
+
+        case 3: return .proxied
+
+        case 4: return .degraded
+
+        case 5: return .blocked
+
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: NetworkRouteFfi, into buf: inout [UInt8]) {
+        switch value {
+
+
+        case .direct:
+            writeInt(&buf, Int32(1))
+
+
+        case .pending:
+            writeInt(&buf, Int32(2))
+
+
+        case .proxied:
+            writeInt(&buf, Int32(3))
+
+
+        case .degraded:
+            writeInt(&buf, Int32(4))
+
+
+        case .blocked:
+            writeInt(&buf, Int32(5))
+
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNetworkRouteFfi_lift(_ buf: RustBuffer) throws -> NetworkRouteFfi {
+    return try FfiConverterTypeNetworkRouteFfi.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNetworkRouteFfi_lower(_ value: NetworkRouteFfi) -> RustBuffer {
+    return FfiConverterTypeNetworkRouteFfi.lower(value)
+}
+
+
+extension NetworkRouteFfi: Equatable, Hashable {}
 
 
 
@@ -71217,6 +72066,15 @@ public func maxFileMediaCiphertextBytes() -> UInt64  {
 })
 }
 /**
+ * The policy in force and the route it is taking. Makes no connection.
+ */
+public func networkStatus()throws  -> NetworkStatusFfi  {
+    return try  FfiConverterTypeNetworkStatusFfi_lift(try rustCallWithError(FfiConverterTypeMarmotKitError_lift) {
+    uniffi_marmot_uniffi_fn_func_network_status($0
+    )
+})
+}
+/**
  * Parse one authenticated encrypted-media `imeta` tag using MDK's frozen V1
  * or current V2 validation rules.
  *
@@ -71235,6 +72093,29 @@ public func parseMediaImetaTag(tag: MessageTagFfi, sourceEpoch: UInt64)throws  -
         FfiConverterUInt64.lower(sourceEpoch),$0
     )
 })
+}
+/**
+ * Replace the process network policy. Call it before the first `Marmot`
+ * construction so no connection is ever made under another policy. Later
+ * calls apply to the next connection and close relay sockets opened under
+ * the old route. Returns the new generation.
+ */
+public func setNetworkPolicy(policy: NetworkPolicyFfi)throws  -> UInt64  {
+    return try  FfiConverterUInt64.lift(try rustCallWithError(FfiConverterTypeMarmotKitError_lift) {
+    uniffi_marmot_uniffi_fn_func_set_network_policy(
+        FfiConverterTypeNetworkPolicyFfi_lower(policy),$0
+    )
+})
+}
+/**
+ * Validate a policy without applying it or touching the network: the
+ * settings form's live check.
+ */
+public func validateNetworkPolicy(policy: NetworkPolicyFfi)throws   {try rustCallWithError(FfiConverterTypeMarmotKitError_lift) {
+    uniffi_marmot_uniffi_fn_func_validate_network_policy(
+        FfiConverterTypeNetworkPolicyFfi_lower(policy),$0
+    )
+}
 }
 /**
  * Verify both the canonical ID and BIP-340 signature of a public Nostr event.
@@ -71273,7 +72154,16 @@ private let initializationResult: InitializationResult = {
     if (uniffi_marmot_uniffi_checksum_func_max_file_media_ciphertext_bytes() != 26159) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_marmot_uniffi_checksum_func_network_status() != 36427) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_marmot_uniffi_checksum_func_parse_media_imeta_tag() != 61566) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_marmot_uniffi_checksum_func_set_network_policy() != 16703) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_marmot_uniffi_checksum_func_validate_network_policy() != 54800) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_marmot_uniffi_checksum_func_verify_public_nostr_event_json() != 9646) {
@@ -72209,7 +73099,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_marmot_uniffi_checksum_method_marmot_reset_incomplete_account_setup() != 58104) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_marmot_uniffi_checksum_method_marmot_resolve_public_event_preview() != 26469) {
+    if (uniffi_marmot_uniffi_checksum_method_marmot_resolve_public_event_preview() != 17479) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_marmot_uniffi_checksum_method_marmot_resume_maintenance() != 1654) {
@@ -72626,6 +73516,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_marmot_uniffi_checksum_method_messagessubscription_snapshot() != 21328) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_marmot_uniffi_checksum_method_networkchecker_check() != 23655) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_marmot_uniffi_checksum_method_nip46sessionffi_approve_permissions() != 38613) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -72753,6 +73646,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_marmot_uniffi_checksum_constructor_mediafiletransfercontrolffi_new() != 3802) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_marmot_uniffi_checksum_constructor_networkchecker_new() != 26982) {
         return InitializationResult.apiChecksumMismatch
     }
 

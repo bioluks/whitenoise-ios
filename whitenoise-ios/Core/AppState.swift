@@ -1505,6 +1505,11 @@ final class AppState {
             UserDefaults(suiteName: AppContainerConfig.appGroupIdentifier)?
                 .removePersistentDomain(forName: AppContainerConfig.appGroupIdentifier)
             try DonationKeychainAccessStore.eraseAllAppData()
+            // Network settings go too, as on a fresh install. The rebuilt
+            // runtime opens an empty root, which connects nowhere until the
+            // user picks a network on Welcome and signs in again.
+            NetworkPolicyStore.erase()
+            HostNetworkRoute.invalidate()
             signInAttempts.reset()
             nativePushRestoreIntents.reset()
             diagnosticsConsent.reset()
