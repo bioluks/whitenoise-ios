@@ -250,38 +250,38 @@ private struct WelcomeSheetSizing: PresentationSizing {
 }
 
 /// The Welcome screen's network entry: a small capsule with the shield glyph
-/// and the current state, in the app's secondary button chrome, so it reads
-/// as part of the screen rather than a call to action.
+/// and the current state, in the app's secondary glass chrome, so it reads
+/// as part of the screen rather than a call to action. It floats over the
+/// screen instead of sitting in a toolbar, so it paints its own surface.
 private struct WelcomeNetworkButton: View {
     let summary: WelcomeNetworkSummary
     let action: () -> Void
 
     var body: some View {
-        WNButton(
-            title: LocalizedStringKey(summary.key),
-            systemImage: "network.badge.shield.half.filled",
-            emphasis: .secondary,
-            size: .compact,
-            surface: .filled,
-            action: action
-        )
+        Button(action: action) {
+            Label(LocalizedStringKey(summary.key), systemImage: "network.badge.shield.half.filled")
+                .font(.subheadline.weight(.medium))
+        }
+        .wnAvatarActionButtonStyle(controlSize: .regular)
         .fixedSize()
-        .accessibilityLabel(L10n.formatted("Network settings, %@", L10n.string(summary.value)))
+        .accessibilityLabel(L10n.formatted("Proxy settings, %@", L10n.string(summary.value)))
         .accessibilityHint(Text("Set up Tor before signing in"))
         .accessibilityIdentifier("welcome.network")
     }
 }
 
 /// The Welcome entry's label: a fixed catalog key per mode, localized once by
-/// the button.
+/// the button. It names the proxy, not the network, so Off reads as "connect
+/// directly" rather than "no networking", and each state matches the mode
+/// names on the Proxy Settings screen.
 private struct WelcomeNetworkSummary: Equatable {
     let key: String
 
     init(_ settings: NetworkSettings) {
         switch settings.mode {
-        case .off: key = "Network: Off"
-        case .preferred: key = "Tor preferred"
-        case .required: key = "Tor required"
+        case .off: key = "Proxy: Off"
+        case .preferred: key = "Proxy: Preferred"
+        case .required: key = "Proxy: Required"
         }
     }
 

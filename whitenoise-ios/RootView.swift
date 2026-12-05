@@ -283,7 +283,7 @@ private struct BootstrapFailureView: View {
             WNButton(title: "Retry", size: .compact) {
                 Task { await appState.bootstrap() }
             }
-            WNButton(title: "Network Settings", emphasis: .secondary, size: .compact) {
+            WNButton(title: "Proxy Settings", emphasis: .secondary, size: .compact) {
                 showsNetworkSettings = true
             }
         }

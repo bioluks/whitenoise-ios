@@ -716,197 +716,262 @@
         }
       }
     },
-    "Network Settings" : {
+    "Proxy" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Netzwerkeinstellungen"
+            "value" : "Proxy"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustes de red"
+            "value" : "Proxy"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verkkoasetukset"
+            "value" : "Välityspalvelin"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réglages réseau"
+            "value" : "Proxy"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impostazioni di rete"
+            "value" : "Proxy"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Definições de rede"
+            "value" : "Proxy"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Настройки сети"
+            "value" : "Прокси"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ağ Ayarları"
+            "value" : "Proxy"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "网络设置"
+            "value" : "代理"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "網路設定"
+            "value" : "代理"
           }
         }
       }
     },
-    "Network settings, %@" : {
+    "Proxy Settings" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Netzwerkeinstellungen, %@"
+            "value" : "Proxy-Einstellungen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustes de red, %@"
+            "value" : "Ajustes del proxy"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verkkoasetukset, %@"
+            "value" : "Välityspalvelimen asetukset"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réglages réseau, %@"
+            "value" : "Réglages du proxy"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impostazioni di rete, %@"
+            "value" : "Impostazioni proxy"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Definições de rede, %@"
+            "value" : "Definições de proxy"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Настройки сети, %@"
+            "value" : "Настройки прокси"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ağ ayarları, %@"
+            "value" : "Proxy Ayarları"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "网络设置，%@"
+            "value" : "代理设置"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "網路設定，%@"
+            "value" : "代理設定"
           }
         }
       }
     },
-    "Network: Off" : {
+    "Proxy settings, %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Netzwerk: Direkt"
+            "value" : "Proxy-Einstellungen, %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Red: directa"
+            "value" : "Ajustes del proxy, %@"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verkko: suora"
+            "value" : "Välityspalvelimen asetukset, %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réseau : direct"
+            "value" : "Réglages du proxy, %@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rete: diretta"
+            "value" : "Impostazioni proxy, %@"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rede: direta"
+            "value" : "Definições de proxy, %@"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сеть: напрямую"
+            "value" : "Настройки прокси, %@"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ağ: Doğrudan"
+            "value" : "Proxy ayarları, %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "网络：直连"
+            "value" : "代理设置，%@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "網路：直連"
+            "value" : "代理設定，%@"
+          }
+        }
+      }
+    },
+    "Proxy: Off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy: Aus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy: desactivado"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välityspalvelin: pois"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy : désactivé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy: disattivato"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy: desativado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прокси: выкл."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy: Kapalı"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代理：关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代理：關閉"
           }
         }
       }
@@ -2341,197 +2406,197 @@
         }
       }
     },
-    "Tor preferred" : {
+    "Proxy: Preferred" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor bevorzugt"
+            "value" : "Proxy: Bevorzugt"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor preferido"
+            "value" : "Proxy: preferido"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor ensisijainen"
+            "value" : "Välityspalvelin: ensisijainen"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor préféré"
+            "value" : "Proxy : préféré"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor preferito"
+            "value" : "Proxy: preferito"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor preferido"
+            "value" : "Proxy: preferido"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor предпочтительно"
+            "value" : "Прокси: предпочтительно"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor tercihli"
+            "value" : "Proxy: Tercihli"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "优先使用 Tor"
+            "value" : "代理：优先"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "優先使用 Tor"
+            "value" : "代理：優先"
           }
         }
       }
     },
-    "Tor required" : {
+    "Proxy: Required" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor erforderlich"
+            "value" : "Proxy: Erforderlich"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor obligatorio"
+            "value" : "Proxy: obligatorio"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor pakollinen"
+            "value" : "Välityspalvelin: pakollinen"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor obligatoire"
+            "value" : "Proxy : obligatoire"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor obbligatorio"
+            "value" : "Proxy: obbligatorio"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor obrigatório"
+            "value" : "Proxy: obrigatório"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Только через Tor"
+            "value" : "Прокси: обязательно"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor zorunlu"
+            "value" : "Proxy: Zorunlu"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "强制使用 Tor"
+            "value" : "代理：强制"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "強制使用 Tor"
+            "value" : "代理：強制"
           }
         }
       }
     },
-    "Use Tor" : {
+    "Proxy Mode" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor verwenden"
+            "value" : "Proxy-Modus"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar Tor"
+            "value" : "Modo del proxy"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Käytä Toria"
+            "value" : "Välityspalvelintila"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utiliser Tor"
+            "value" : "Mode du proxy"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa Tor"
+            "value" : "Modalità proxy"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar o Tor"
+            "value" : "Modo do proxy"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Использовать Tor"
+            "value" : "Режим прокси"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor’u kullan"
+            "value" : "Proxy modu"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 Tor"
+            "value" : "代理模式"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 Tor"
+            "value" : "代理模式"
           }
         }
       }

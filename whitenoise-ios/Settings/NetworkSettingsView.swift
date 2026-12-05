@@ -1,7 +1,7 @@
 import MarmotKit
 import SwiftUI
 
-/// Network: route White Noise through Tor (or any SOCKS5 proxy). Reached from
+/// Proxy Settings: route White Noise through Tor (or any SOCKS5 proxy). Reached from
 /// Settings and, before any profile exists, from the Welcome screen, so the
 /// proxy is in place before the first connection is ever made.
 struct NetworkSettingsView: View {
@@ -18,7 +18,7 @@ struct NetworkSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Picker("Use Tor", selection: $model.draft.mode) {
+                Picker("Proxy Mode", selection: $model.draft.mode) {
                     ForEach(NetworkProxyMode.allCases, id: \.self) { mode in
                         Text(NetworkSettingsPresentation.modeTitle(mode)).tag(mode)
                     }
@@ -40,7 +40,7 @@ struct NetworkSettingsView: View {
             }
         }
         .listSectionSpacing(.compact)
-        .localizedNavigationTitle("Network")
+        .localizedNavigationTitle("Proxy")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
@@ -52,7 +52,7 @@ struct NetworkSettingsView: View {
             }
         }
         .alert(
-            "Network Settings",
+            "Proxy Settings",
             isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })
         ) {
             Button("OK", role: .cancel) {}

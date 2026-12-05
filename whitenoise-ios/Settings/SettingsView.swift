@@ -28,7 +28,7 @@ private enum SettingsDestination: String, CaseIterable, Hashable {
         case .dataUsage: "Data Usage"
         case .manageStorage: "Manage Storage"
         case .relays: "Relays"
-        case .network: "Network"
+        case .network: "Proxy"
         case .aiAgents: "AI Agents"
         case .support: "Chat with support"
         case .donate: "Donate"
